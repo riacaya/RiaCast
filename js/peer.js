@@ -119,6 +119,7 @@ async function _ensureLocalStreamImpl() {
   els.localVideo.srcObject = out;
   els.localPip.classList.remove('hidden');
   setInfo('media', [wantCam ? 'Kamera' : null, wantMic ? 'Mic' : null].filter(Boolean).join(' + ') || 'Media');
+  log(`Stream lokal siap: video=${out.getVideoTracks().length} audio=${out.getAudioTracks().length}`);
   await replaceLocalTracks(state.localStream);
   return state.localStream;
 }
@@ -156,9 +157,22 @@ async function replaceLocalTracks(newStream) {
     const pc = call?.peerConnection;
     if (!pc) continue;
     const senders = pc.getSenders ? pc.getSenders() : [];
+    let vReplaced = false, aReplaced = false;
+    const senderKind = (s) => s.track?.kind || s._riacastKind || (pc.getTransceivers?.() || []).find(t => t.sender === s)?.receiver?.track?.kind || null;
     for (const s of senders) {
-      if (s.track?.kind === 'video') { try { await s.replaceTrack(vTrack); } catch {} }
-      if (s.track?.kind === 'audio') { try { await s.replaceTrack(aTrack); } catch {} }
+      const k = senderKind(s);
+      if (k === 'video' && !vReplaced) {
+        try { await s.replaceTrack(vTrack); s._riacastKind = 'video'; vReplaced = true; } catch (e) { log('replaceTrack video gagal: ' + (e?.message || e)); }
+      } else if (k === 'audio' && !aReplaced) {
+        try { await s.replaceTrack(aTrack); s._riacastKind = 'audio'; aReplaced = true; } catch (e) { log('replaceTrack audio gagal: ' + (e?.message || e)); }
+      }
+    }
+    if (!vReplaced || !aReplaced) {
+      for (const tr of (pc.getTransceivers?.() || [])) {
+        const k = tr.receiver?.track?.kind || tr.sender?.track?.kind || tr.sender?._riacastKind;
+        if (k === 'video' && !vReplaced) { try { await tr.sender.replaceTrack(vTrack); tr.sender._riacastKind = 'video'; vReplaced = true; } catch {} }
+        if (k === 'audio' && !aReplaced) { try { await tr.sender.replaceTrack(aTrack); tr.sender._riacastKind = 'audio'; aReplaced = true; } catch {} }
+      }
     }
   }
 }
@@ -478,6 +492,7 @@ function bindAdminCall(peerId, call) {
     viewer.callConnected = true;
     viewer.lastSeenAt = Date.now();
     viewer.stream = remoteStream;
+    log(`Stream penonton diterima ${peerId}: video=${remoteStream.getVideoTracks().length} audio=${remoteStream.getAudioTracks().length}`);
     upsertViewerThumb(peerId);
     if (state.spotlightId === peerId) setMainToStream(remoteStream, false);
     setStatus(`Terhubung ke ${state.viewers.size} penonton`, 'ok');
@@ -742,7 +757,7 @@ function bindViewerCall(call) {
       setStatus(mutedFallback ? 'Ketuk tombol suara untuk mendengar audio' : 'Terhubung ke siaran', mutedFallback ? '' : 'ok');
     });
     if (els.stageTitle) els.stageTitle.textContent = 'Siaran langsung';
-    log('Stream admin diterima.');
+    log(`Stream admin diterima: video=${remoteStream.getVideoTracks().length} audio=${remoteStream.getAudioTracks().length}`);
     if (typeof detectConnType === 'function') {
       const logRoute = async (n = 0) => { const type = await detectConnType({ call }).catch(() => null); if (type) log(`Koneksi admin tersambung via ${type}`); else if (n < 3) setTimeout(() => logRoute(n + 1), 1500); };
       logRoute();
@@ -925,6 +940,7 @@ async function ensureCamDeviceStream() {
   if (state.camDeviceStream && state.camDeviceStream.getVideoTracks().some(t => t.readyState === 'live')) return state.camDeviceStream;
   try { state.camDeviceStream?.getTracks().forEach(t => t.stop()); } catch {}
   state.camDeviceStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  state.camDeviceStream.getVideoTracks().forEach(t => { t.enabled = true; });
   return state.camDeviceStream;
 }
 
@@ -932,6 +948,7 @@ async function ensureMicDeviceStream() {
   if (state.micDeviceStream && state.micDeviceStream.getAudioTracks().some(t => t.readyState === 'live')) return state.micDeviceStream;
   try { state.micDeviceStream?.getTracks().forEach(t => t.stop()); } catch {}
   state.micDeviceStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  state.micDeviceStream.getAudioTracks().forEach(t => { t.enabled = true; });
   return state.micDeviceStream;
 }
 
@@ -1028,6 +1045,7 @@ async function rebuildAdminMix() {
     ctx.fillStyle = '#090b10'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     const src = getMainVideoSource();
     const hasVideo = src && src.readyState >= 2 && (src.videoWidth || 0) > 0;
+    if (src && !hasVideo) { try { src.play().catch(() => {}); } catch {} }
     if (hasVideo) {
       try {
         const vw = src.videoWidth || canvas.width;
@@ -1130,6 +1148,7 @@ async function rebuildAdminMix() {
   }
   renderViewerPanel();
   draw();
+  log(`Mix admin siap: video=${out.getVideoTracks().length} audio=${out.getAudioTracks().length} src=${state.mainSource}`);
   await replaceLocalTracks(out);
   return true;
 }
