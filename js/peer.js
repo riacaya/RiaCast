@@ -225,8 +225,8 @@ function peerConfig() {
   return {
     debug: 0,
     config: {
-      iceServers: turnEscalated ? [...STUN_SERVERS, ...TURN_SERVERS] : [...STUN_SERVERS],
-      iceTransportPolicy: 'all',
+      iceServers: [...STUN_SERVERS, ...TURN_SERVERS],
+      iceTransportPolicy: turnEscalated ? 'relay' : 'all',
     },
   };
 }
