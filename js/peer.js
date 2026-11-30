@@ -115,6 +115,27 @@ async function _ensureLocalStreamImpl() {
     return state.localStream;
   }
 
+  // Pastikan selalu ada video+audio track agar m-line SDP ada (replaceTrack butuh sender)
+  if (!out.getVideoTracks().length) {
+    try {
+      const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+      const x = c.getContext('2d'); x.fillStyle = '#141922'; x.fillRect(0,0,640,360);
+      x.fillStyle = '#9aa5b5'; x.font = '20px sans-serif'; x.textAlign = 'center';
+      x.fillText('Kamera Mati', 320, 190);
+      const vt = c.captureStream(5).getVideoTracks()[0]; if (vt) out.addTrack(vt);
+    } catch {}
+  }
+  if (!out.getAudioTracks().length) {
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const dst = ac.createMediaStreamDestination();
+      const osc = ac.createOscillator(); const g = ac.createGain(); g.gain.value = 0;
+      osc.connect(g); g.connect(dst); osc.start();
+      const at = dst.stream.getAudioTracks()[0]; if (at) out.addTrack(at);
+      out.__riacastAudioCtx = ac;
+    } catch {}
+  }
+
   state.localStream = out;
   els.localVideo.srcObject = out;
   els.localPip.classList.remove('hidden');
