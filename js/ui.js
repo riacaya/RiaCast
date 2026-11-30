@@ -73,10 +73,23 @@ function setMainToSelf() {
 }
 
 function setMainToStream(stream, muted = false) {
-  if (!els.mainVideo) return;
+  if (!els.mainVideo) return Promise.resolve(false);
   els.mainVideo.muted = muted;
   if (els.mainVideo.srcObject !== stream) els.mainVideo.srcObject = stream || null;
-  els.mainVideo.play().catch(() => {});
+  const p = els.mainVideo.play();
+  if (p && typeof p.then === 'function') {
+    return p.then(() => false).catch(() => {
+      if (!muted) {
+        // Autoplay unmuted diblokir (umum di mobile/APK) - mainkan muted agar gambar tetap tampil
+        els.mainVideo.muted = true;
+        syncVolumeUI();
+        els.mainVideo.play().catch(() => {});
+        return true; // muted fallback
+      }
+      return false;
+    });
+  }
+  return Promise.resolve(false);
 }
 
 function setMainToAdminDefault() {

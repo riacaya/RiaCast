@@ -736,9 +736,11 @@ function bindViewerCall(call) {
     if (state.adminCall !== call) return;
     directFailCount = 0;
     state.adminCallConnected = true;
-    setMainToStream(remoteStream, false);
-    setOverlay('', '', false);
-    setStatus('Terhubung ke siaran', 'ok');
+    Promise.resolve(setMainToStream(remoteStream, false)).then((mutedFallback) => {
+      if (state.adminCall !== call) return;
+      setOverlay('', '', false);
+      setStatus(mutedFallback ? 'Ketuk tombol suara untuk mendengar audio' : 'Terhubung ke siaran', mutedFallback ? '' : 'ok');
+    });
     if (els.stageTitle) els.stageTitle.textContent = 'Siaran langsung';
     log('Stream admin diterima.');
     if (typeof detectConnType === 'function') {
