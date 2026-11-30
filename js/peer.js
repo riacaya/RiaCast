@@ -225,8 +225,10 @@ function peerConfig() {
   return {
     debug: 0,
     config: {
-      iceServers: [...STUN_SERVERS, ...TURN_SERVERS],
-      iceTransportPolicy: turnEscalated ? 'relay' : 'all',
+      iceServers: turnEscalated ? [...STUN_SERVERS, ...TURN_SERVERS] : [...STUN_SERVERS],
+      iceTransportPolicy: 'all',
+      iceCandidatePoolSize: 2,
+      sdpSemantics: 'unified-plan',
     },
   };
 }
