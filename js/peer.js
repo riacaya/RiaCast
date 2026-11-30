@@ -439,11 +439,11 @@ async function handleAdminData(peerId, data) {
 async function autoApproveViewer(peerId) {
   const viewer = state.viewers.get(peerId);
   if (!viewer) return;
-  try {
-    await ensureLocalStream();
-  } catch {
-    send(viewer.conn, { type: 'admin-error', message: 'Admin belum memberi izin kamera/mic.' });
-    return;
+  if (!state.localStream || !state.localStream.getTracks().some(t => t.readyState === 'live')) {
+    try { await ensureLocalStream(); } catch {}
+  }
+  if (!state.localStream || !state.localStream.getTracks().length) {
+    try { state.localStream = createFallbackStream(); } catch {}
   }
   if (!state.localStream || !state.localStream.getTracks().length) {
     send(viewer.conn, { type: 'admin-error', message: 'Media lokal belum siap.' });
@@ -543,7 +543,12 @@ async function handleAdminIncomingCall(call) {
     try { call.close(); } catch {}
     return;
   }
-  try { await ensureLocalStream(); } catch { return; }
+  if (!state.localStream || !state.localStream.getTracks().some(t => t.readyState === 'live')) {
+    try { await ensureLocalStream(); } catch {}
+  }
+  if (!state.localStream || !state.localStream.getTracks().length) {
+    try { state.localStream = createFallbackStream(); } catch {}
+  }
   if (!state.localStream || !state.localStream.getTracks().length) { log(`Media lokal belum siap, abaikan call ${peerId}`); return; }
   if (state.viewers.get(peerId) !== viewer) { try { call.close(); } catch {} return; }
   try {
@@ -729,12 +734,20 @@ async function handleViewerIncomingCall(call) {
     return;
   }
   log('Panggilan masuk dari admin - auto answer');
-  try { await ensureLocalStream(); } catch { return; }
-  if (!state.localStream || !state.localStream.getTracks().length) { log('Media lokal belum siap untuk menjawab call admin.'); return; }
+  try { await ensureLocalStream(); } catch (e) { log('ensureLocalStream viewer gagal: ' + (e?.message || e)); }
+  if (!state.localStream || !state.localStream.getTracks().length) {
+    try { state.localStream = createFallbackStream(); } catch {}
+  }
+  if (!state.localStream || !state.localStream.getTracks().length) {
+    log('Media lokal belum siap untuk menjawab call admin.');
+    setOverlay('Media belum siap', 'Izin kamera/mic ditolak atau tidak tersedia.', true);
+    return;
+  }
   try {
     call.answer(state.localStream);
   } catch (e) {
     log('Gagal menjawab call admin: ' + (e?.message || e));
+    setOverlay('Gagal terhubung', 'Tidak bisa menjawab panggilan admin: ' + (e?.message || e), true);
     return;
   }
   bindViewerCall(call);
