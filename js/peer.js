@@ -246,7 +246,7 @@ function peerConfig() {
   return {
     debug: 0,
     config: {
-      iceServers: turnEscalated ? [...STUN_SERVERS, ...TURN_SERVERS] : [...STUN_SERVERS],
+      iceServers: [...STUN_SERVERS, ...TURN_SERVERS],
       iceTransportPolicy: 'all',
       iceCandidatePoolSize: 2,
       sdpSemantics: 'unified-plan',
@@ -255,18 +255,15 @@ function peerConfig() {
 }
 
 function escalateToTurn(reason) {
-  if (turnEscalated || state.destroyed) return false;
+  if (state.destroyed) return false;
   directFailCount++;
   log(`Koneksi direct gagal (${directFailCount}/${DIRECT_FAIL_LIMIT})${reason ? ': ' + reason : ''}`);
   if (directFailCount < DIRECT_FAIL_LIMIT) return false;
-  turnEscalated = true;
-  log('Eskalasi ke TURN/relay setelah beberapa kegagalan direct.');
-  setStatus('Mencoba koneksi TURN...', '');
-  try { state.peer?.destroy(); } catch {}
-  state.peer = null;
-  state.peerOpen = false;
-  bootPeer();
-  return true;
+  if (!turnEscalated) {
+    turnEscalated = true;
+    log('TURN/relay sudah tersedia di ICE config; menunggu fallback ICE tanpa reboot peer.');
+  }
+  return false;
 }
 
 function createPeer(id) {
