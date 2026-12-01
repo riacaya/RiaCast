@@ -1418,7 +1418,7 @@ function togglePlaylistPlayback() {
     el.pause();
     state.playlistPlaying = false;
     if (state.mixPlaylistGain) try { state.mixPlaylistGain.gain.value = 0; } catch {}
-    renderPlaylist();
+    ensureLocalStream().then(() => renderPlaylist()).catch(() => renderPlaylist());
   } else {
     try { state.mixAudioCtx?.resume?.(); } catch {}
     if (el.ended) try { el.currentTime = 0; } catch {}
