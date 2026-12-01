@@ -1414,17 +1414,18 @@ function togglePlaylistPlayback() {
   if (!isAdmin()) return;
   const el = state.playlistEl;
   if (!el) { if (state.playlist.length) playPlaylistIndex(state.playlistIndex >= 0 ? state.playlistIndex : 0); return; }
-  if (el.paused) {
-    try { state.mixAudioCtx?.resume?.(); } catch {}
-    el.play().then(() => {
-      state.playlistPlaying = true;
-      ensureLocalStream().then(() => renderPlaylist()).catch((e) => { log('Gagal sambung audio playlist: ' + (e?.message || e)); renderPlaylist(); });
-    }).catch((e) => log('Gagal putar: ' + (e?.message || e)));
-  } else {
+  if (state.playlistPlaying) {
     el.pause();
     state.playlistPlaying = false;
     if (state.mixPlaylistGain) try { state.mixPlaylistGain.gain.value = 0; } catch {}
     renderPlaylist();
+  } else {
+    try { state.mixAudioCtx?.resume?.(); } catch {}
+    if (el.ended) try { el.currentTime = 0; } catch {}
+    el.play().then(() => {
+      state.playlistPlaying = true;
+      ensureLocalStream().then(() => renderPlaylist()).catch((e) => { log('Gagal sambung audio playlist: ' + (e?.message || e)); renderPlaylist(); });
+    }).catch((e) => log('Gagal putar: ' + (e?.message || e)));
   }
 }
 
