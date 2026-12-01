@@ -191,8 +191,10 @@ body.mode-admin .settings-shortcuts .admin-only { display: flex; }
 .overlay-card-playlist { width: min(440px, 100%); }
 .playlist-body { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
 .playlist-player { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); }
-.playlist-controls { display: flex; gap: 8px; align-items: center; }
+.playlist-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .playlist-controls .icon-btn-small.active { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.playlist-vol-wrap { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.playlist-volume { width: 72px; accent-color: var(--accent); cursor: pointer; }
 .playlist-progress-wrap { display: flex; flex-direction: row; align-items: center; gap: 10px; }
 .playlist-progress { flex: 1 1 auto; width: auto; height: 2px; accent-color: var(--accent); cursor: pointer; background: rgba(255,255,255,0.15); border-radius: 2px; -webkit-appearance: none; appearance: none; }
 .playlist-progress::-webkit-slider-runnable-track { height: 2px; background: rgba(255,255,255,0.15); border-radius: 2px; }

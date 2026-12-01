@@ -1014,7 +1014,7 @@ function stopAdminMix() {
   state.mixOutputStream = null;
   state.mixVideoTrack = null;
   try { state.mixAudioCtx?.close?.(); } catch {}
-  state.mixAudioCtx = null; state.mixAudioDest = null; state.mixMicSource = null; state.mixMainAudioSource = null;
+  state.mixAudioCtx = null; state.mixAudioDest = null; state.mixMicSource = null; state.mixMainAudioSource = null; state.mixPlaylistGain = null;
 }
 
 function hasActiveMainSource() {
@@ -1113,6 +1113,7 @@ async function rebuildAdminMix() {
   // Audio mix: mic + playlist audio (if playing) + screen audio (if screen is main source)
   let localAc = null;
   let localDest = null;
+  let localPlaylistGain = null;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) {
@@ -1127,11 +1128,16 @@ async function rebuildAdminMix() {
         }
       }
 
+      localPlaylistGain = null;
       if (state.playlistPlaying && state.playlistStream) {
         const ats = state.playlistStream.getAudioTracks().filter(t => t.readyState === 'live');
         if (ats.length) {
           const src = localAc.createMediaStreamSource(new MediaStream([ats[0]]));
-          src.connect(localDest);
+          const gain = localAc.createGain();
+          gain.gain.value = Math.max(0, Math.min(1, Number(state.playlistVolume ?? 1)));
+          src.connect(gain);
+          gain.connect(localDest);
+          localPlaylistGain = gain;
         }
       }
 
@@ -1159,6 +1165,7 @@ async function rebuildAdminMix() {
   try { state.mixAudioCtx?.close?.(); } catch {}
   state.mixAudioCtx = localAc;
   state.mixAudioDest = localDest;
+  state.mixPlaylistGain = localPlaylistGain;
 
   state.mixOutputStream = out;
   state.localStream = out;
@@ -1408,10 +1415,19 @@ function togglePlaylistPlayback() {
   const el = state.playlistEl;
   if (!el) { if (state.playlist.length) playPlaylistIndex(state.playlistIndex >= 0 ? state.playlistIndex : 0); return; }
   if (el.paused) {
-    el.play().then(() => { state.playlistPlaying = true; renderPlaylist(); }).catch((e) => log('Gagal putar: ' + (e?.message || e)));
+    el.play().then(() => {
+      state.playlistPlaying = true;
+      if (state.mixPlaylistGain) {
+        try { state.mixPlaylistGain.gain.value = Math.max(0, Math.min(1, Number(state.playlistVolume ?? 1))); } catch {}
+        renderPlaylist();
+      } else {
+        ensureLocalStream().then(() => renderPlaylist()).catch((e) => { log('Gagal sambung audio playlist: ' + (e?.message || e)); renderPlaylist(); });
+      }
+    }).catch((e) => log('Gagal putar: ' + (e?.message || e)));
   } else {
     el.pause();
     state.playlistPlaying = false;
+    if (state.mixPlaylistGain) try { state.mixPlaylistGain.gain.value = 0; } catch {}
     renderPlaylist();
   }
 }

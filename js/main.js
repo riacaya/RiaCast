@@ -154,6 +154,13 @@ function bindUI() {
   $('playlist-play')?.addEventListener('click', togglePlaylistPlayback);
   $('playlist-next')?.addEventListener('click', playNextPlaylist);
   $('playlist-loop')?.addEventListener('click', togglePlaylistLoop);
+  $('playlist-volume')?.addEventListener('input', (e) => {
+    const v = Math.max(0, Math.min(100, Number(e.target.value || 0))) / 100;
+    state.playlistVolume = v;
+    if (state.mixPlaylistGain && state.mixAudioCtx) {
+      try { state.mixPlaylistGain.gain.value = v; } catch {}
+    }
+  });
   $('playlist-save')?.addEventListener('click', savePlaylist);
   $('playlist-progress')?.addEventListener('input', (e) => {
     const el = state.playlistEl;

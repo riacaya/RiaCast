@@ -103,6 +103,7 @@ var state = {
   playlistIndex: -1,
   playlistLoop: false,
   playlistPlaying: false,
+  playlistVolume: 1,
   playlistEl: null,
   playlistStream: null,
   camDeviceStream: null,

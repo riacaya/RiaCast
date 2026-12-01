@@ -475,6 +475,8 @@ function renderPlaylist() {
   if (playBtn) { playBtn.setAttribute('aria-label', state.playlistPlaying ? 'Jeda' : 'Putar'); playBtn.setAttribute('title', state.playlistPlaying ? 'Jeda' : 'Putar'); }
   const loopBtn = $('playlist-loop');
   if (loopBtn) loopBtn.classList.toggle('active', !!state.playlistLoop);
+  const vol = $('playlist-volume');
+  if (vol) { const v = String(Math.round(Math.max(0, Math.min(1, Number(state.playlistVolume ?? 1))) * 100)); if (vol.value !== v) vol.value = v; }
   syncPlaylistProgress();
 }
 
