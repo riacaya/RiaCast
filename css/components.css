@@ -191,17 +191,15 @@ body.mode-admin .settings-shortcuts .admin-only { display: flex; }
 .overlay-card-playlist { width: min(440px, 100%); }
 .playlist-body { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
 .playlist-player { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); }
-.playlist-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.playlist-controls { display: flex; gap: 8px; align-items: center; }
+.playlist-controls-main { justify-content: flex-start; }
+.playlist-controls-sub { gap: 10px; }
 .playlist-controls .icon-btn-small.active { background: color-mix(in srgb, var(--accent) 30%, transparent); }
-.playlist-vol-wrap { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
-.playlist-volume { width: 72px; accent-color: var(--accent); cursor: pointer; }
-.playlist-progress-wrap { display: flex; flex-direction: row; align-items: center; gap: 10px; }
-.playlist-progress { flex: 1 1 auto; width: auto; height: 2px; accent-color: var(--accent); cursor: pointer; background: rgba(255,255,255,0.15); border-radius: 2px; -webkit-appearance: none; appearance: none; }
-.playlist-progress::-webkit-slider-runnable-track { height: 2px; background: rgba(255,255,255,0.15); border-radius: 2px; }
-.playlist-progress::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-top: -4px; border: none; }
-.playlist-progress::-moz-range-track { height: 2px; background: rgba(255,255,255,0.15); border-radius: 2px; border: none; }
-.playlist-progress::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: none; }
-.playlist-time { margin-left: auto; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.playlist-repeat-btn { width: auto; padding: 0 8px; gap: 4px; font-size: 0.72rem; }
+.playlist-repeat-label { line-height: 1; }
+.playlist-vol-wrap { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); flex: 1 1 auto; min-width: 0; }
+.playlist-volume { width: 100%; min-width: 60px; accent-color: var(--accent); cursor: pointer; }
+.playlist-time { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .playlist-actions { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .playlist-actions-right { display: flex; gap: 8px; align-items: center; }
 .playlist-icon-btn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: color-mix(in srgb, var(--accent) 14%, rgba(255,255,255,0.04)); border: 1px solid color-mix(in srgb, var(--accent) 30%, rgba(255,255,255,0.08)); color: var(--text); }

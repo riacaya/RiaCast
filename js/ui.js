@@ -474,7 +474,13 @@ function renderPlaylist() {
   const playBtn = $('playlist-play');
   if (playBtn) { playBtn.setAttribute('aria-label', state.playlistPlaying ? 'Jeda' : 'Putar'); playBtn.setAttribute('title', state.playlistPlaying ? 'Jeda' : 'Putar'); }
   const loopBtn = $('playlist-loop');
-  if (loopBtn) loopBtn.classList.toggle('active', !!state.playlistLoop);
+  if (loopBtn) {
+    loopBtn.classList.toggle('active', !!state.playlistLoop);
+    loopBtn.setAttribute('aria-label', state.playlistLoop ? 'Repeat On' : 'Repeat Off');
+    loopBtn.setAttribute('title', state.playlistLoop ? 'Repeat On' : 'Repeat Off');
+  }
+  const repLabel = $('playlist-repeat-label');
+  if (repLabel) repLabel.textContent = state.playlistLoop ? 'Repeat On' : 'Repeat Off';
   const vol = $('playlist-volume');
   if (vol) { const v = String(Math.round(Math.max(0, Math.min(1, Number(state.playlistVolume ?? 1))) * 100)); if (vol.value !== v) vol.value = v; }
   syncPlaylistProgress();
