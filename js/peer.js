@@ -1415,14 +1415,10 @@ function togglePlaylistPlayback() {
   const el = state.playlistEl;
   if (!el) { if (state.playlist.length) playPlaylistIndex(state.playlistIndex >= 0 ? state.playlistIndex : 0); return; }
   if (el.paused) {
+    try { state.mixAudioCtx?.resume?.(); } catch {}
     el.play().then(() => {
       state.playlistPlaying = true;
-      if (state.mixPlaylistGain) {
-        try { state.mixPlaylistGain.gain.value = Math.max(0, Math.min(1, Number(state.playlistVolume ?? 1))); } catch {}
-        renderPlaylist();
-      } else {
-        ensureLocalStream().then(() => renderPlaylist()).catch((e) => { log('Gagal sambung audio playlist: ' + (e?.message || e)); renderPlaylist(); });
-      }
+      ensureLocalStream().then(() => renderPlaylist()).catch((e) => { log('Gagal sambung audio playlist: ' + (e?.message || e)); renderPlaylist(); });
     }).catch((e) => log('Gagal putar: ' + (e?.message || e)));
   } else {
     el.pause();
