@@ -195,8 +195,6 @@ body.mode-admin .settings-shortcuts .admin-only { display: flex; }
 .playlist-controls-main { justify-content: flex-start; }
 .playlist-controls-sub { gap: 10px; }
 .playlist-controls .icon-btn-small.active { background: color-mix(in srgb, var(--accent) 30%, transparent); }
-.playlist-repeat-btn { width: auto; padding: 0 8px; gap: 4px; font-size: 0.72rem; }
-.playlist-repeat-label { line-height: 1; }
 .playlist-vol-wrap { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); flex: 1 1 auto; min-width: 0; }
 .playlist-volume { width: 100%; min-width: 60px; accent-color: var(--accent); cursor: pointer; }
 .playlist-time { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
