@@ -117,12 +117,12 @@
               <label class="field">
                 <span>Sumber Frame</span>
                 <select id="studio-source" class="field-select">
-                  <option value="camera">Kamera</option>
-                  <option value="screen">Rekam Layar</option>
+                  <option value="camera">Tidak Ada (Kamera + Mic)</option>
                   <option value="playlist">Playlist</option>
+                  <option value="screen">Rekam Layar</option>
                 </select>
               </label>
-              <p class="field-note">Pilih satu sumber yang tampil penuh di frame: Kamera, Rekam Layar, atau Playlist. Mic dan audio playlist bisa aktif bersamaan.</p>
+              <p class="field-note">Default: Kamera + Mic. Pilih Playlist atau Rekam Layar sebagai sumber konten. Jika kamera ON, video tetap dari kamera; jika kamera OFF, video dari sumber terpilih. Audio mengikuti sumber terpilih dan bisa dicampur dengan Mic.</p>
               <div class="overlay-actions overlay-actions-studio">
                 <button id="btn-screen-share" type="button" class="btn-primary btn-compact">Rekam Layar</button>
                 <button id="studio-open-playlist" type="button" class="btn-ghost">Buka Playlist</button>

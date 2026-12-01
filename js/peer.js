@@ -59,10 +59,10 @@ async function _ensureLocalStreamImpl() {
 
     const hasVisual = hasActiveMainSource();
     const hasAudio = (wantMic && state.micDeviceStream && state.micDeviceStream.getAudioTracks().some(t => t.readyState === 'live'))
-      || (state.playlistPlaying && state.playlistStream && state.playlistStream.getAudioTracks().some(t => t.readyState === 'live'))
+      || (state.mainSource === 'playlist' && state.playlistPlaying && state.playlistStream && state.playlistStream.getAudioTracks().some(t => t.readyState === 'live'))
       || (state.mainSource === 'screen' && state.screenCaptureStream && state.screenCaptureStream.getAudioTracks().some(t => t.readyState === 'live'));
 
-    if (hasVisual || hasAudio || state.mainSource === 'camera') {
+    if (hasVisual || hasAudio || state.mainSource === 'camera' || state.mainSource === 'playlist' || state.mainSource === 'screen') {
       const mixed = await rebuildAdminMix().catch((e) => { log('Mix gagal: ' + (e?.message || e)); return false; });
       if (mixed) return state.localStream;
     }
@@ -986,7 +986,8 @@ async function ensureMicDeviceStream() {
 }
 
 function getMainVideoSource() {
-  if (state.mainSource === 'camera' && state.camEnabled && state.camDeviceStream) {
+  // Kamera override: jika kamera on, selalu tampilkan kamera (meski mode playlist/screen dipilih)
+  if (state.camEnabled && state.camDeviceStream && state.camDeviceStream.getVideoTracks().some(t => t.readyState === 'live')) {
     if (!state._mixCamMainEl) { state._mixCamMainEl = document.createElement('video'); state._mixCamMainEl.muted = true; state._mixCamMainEl.playsInline = true; }
     if (state._mixCamMainEl.srcObject !== state.camDeviceStream) state._mixCamMainEl.srcObject = state.camDeviceStream;
     state._mixCamMainEl.play().catch(() => {});
@@ -1018,7 +1019,7 @@ function stopAdminMix() {
 }
 
 function hasActiveMainSource() {
-  if (state.mainSource === 'camera') return !!(state.camDeviceStream && state.camDeviceStream.getVideoTracks().some(t => t.readyState === 'live'));
+  if (state.camEnabled && state.camDeviceStream && state.camDeviceStream.getVideoTracks().some(t => t.readyState === 'live')) return true;
   if (state.mainSource === 'playlist') return !!state.playlistEl;
   if (state.mainSource === 'screen') return !!state.screenCaptureStream;
   return false;
@@ -1110,7 +1111,7 @@ async function rebuildAdminMix() {
   const out = new MediaStream();
   if (state.mixVideoTrack) out.addTrack(state.mixVideoTrack);
 
-  // Audio mix: mic + playlist audio (if playing) + screen audio (if screen is main source)
+  // Audio mix: mic selalu bisa; audio konten mengikuti sumber terpilih (playlist/screen)
   let localAc = null;
   let localDest = null;
   let localPlaylistGain = null;
@@ -1129,7 +1130,7 @@ async function rebuildAdminMix() {
       }
 
       localPlaylistGain = null;
-      if (state.playlistPlaying && state.playlistStream) {
+      if (state.mainSource === 'playlist' && state.playlistPlaying && state.playlistStream) {
         const ats = state.playlistStream.getAudioTracks().filter(t => t.readyState === 'live');
         if (ats.length) {
           const src = localAc.createMediaStreamSource(new MediaStream([ats[0]]));
@@ -1172,17 +1173,17 @@ async function rebuildAdminMix() {
   els.localVideo.srcObject = out;
   els.localPip.classList.toggle('hidden', true);
 
-  const parts = [];
-  parts.push(state.mainSource === 'camera' ? 'Kamera' : (state.mainSource === 'screen' ? 'Screen' : 'Playlist'));
+  const camOn = !!(state.camEnabled && state.camDeviceStream && state.camDeviceStream.getVideoTracks().some(t => t.readyState === 'live'));
+  const effectiveVideo = camOn ? 'Kamera' : (state.mainSource === 'screen' ? 'Screen' : (state.mainSource === 'playlist' ? 'Playlist' : 'Kamera'));
+  const parts = [effectiveVideo];
   if (wantMic) parts.push('Mic');
-  if (state.playlistPlaying && state.mainSource !== 'playlist') parts.push('Audio Playlist');
   setInfo('media', parts.join(' + '));
 
   if (!state.spotlightId) {
     els.mainVideo.muted = true;
     if (els.mainVideo.srcObject !== out) els.mainVideo.srcObject = out;
     els.mainVideo.play().catch(() => {});
-    const hasVisibleVideo = state.mainSource !== 'camera' || !!(state.camDeviceStream && state.camDeviceStream.getVideoTracks().some(t => t.enabled));
+    const hasVisibleVideo = camOn || state.mainSource === 'screen' || state.mainSource === 'playlist';
     if (hasVisibleVideo) setOverlay('', '', false);
     else setOverlay('Kamera Mati', 'Audio tetap aktif. Nyalakan kamera untuk menampilkan video.', true);
   }
@@ -1415,15 +1416,19 @@ function togglePlaylistPlayback() {
   const el = state.playlistEl;
   if (!el) { if (state.playlist.length) playPlaylistIndex(state.playlistIndex >= 0 ? state.playlistIndex : 0); return; }
   if (state.playlistPlaying) {
-    el.pause();
+    try { el.pause(); } catch {}
+    try { state.playlistStream?.getAudioTracks().forEach(t => { t.enabled = false; }); } catch {}
     state.playlistPlaying = false;
     if (state.mixPlaylistGain) try { state.mixPlaylistGain.gain.value = 0; } catch {}
+    log('Playlist pause: ' + (el.paused ? 'paused' : 'masih jalan'));
     ensureLocalStream().then(() => renderPlaylist()).catch(() => renderPlaylist());
   } else {
     try { state.mixAudioCtx?.resume?.(); } catch {}
     if (el.ended) try { el.currentTime = 0; } catch {}
     el.play().then(() => {
       state.playlistPlaying = true;
+      try { state.playlistStream?.getAudioTracks().forEach(t => { t.enabled = true; }); } catch {}
+      log('Playlist play: ok');
       ensureLocalStream().then(() => renderPlaylist()).catch((e) => { log('Gagal sambung audio playlist: ' + (e?.message || e)); renderPlaylist(); });
     }).catch((e) => log('Gagal putar: ' + (e?.message || e)));
   }
