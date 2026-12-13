@@ -41,7 +41,7 @@ function bindUI() {
     if (list && section && list.parentElement !== section) section.appendChild(list);
   };
 
-  ['settings-overlay', 'admin-overlay', 'status-overlay', 'about-overlay', 'chat-overlay', 'viewers-overlay'].forEach((id) => {
+  ['settings-overlay', 'admin-overlay', 'status-overlay', 'about-overlay', 'chat-overlay', 'viewers-overlay', 'audio-overlay'].forEach((id) => {
     const ov = $(id);
     ov?.addEventListener('click', (e) => { if (e.target === ov) { if (id === 'viewers-overlay') moveViewerListBack(); ov.classList.add('hidden'); } });
   });
@@ -54,6 +54,7 @@ function bindUI() {
       closeOverlay('about-overlay');
       closeOverlay('chat-overlay');
       closeOverlay('viewers-overlay');
+      closeOverlay('audio-overlay');
     }
   });
   els.btnFullscreen?.addEventListener('click', toggleFullscreen);
@@ -203,9 +204,36 @@ function bindUI() {
     const mb = $('media-bass'); const mbV = $('media-bass-val'); if (mb) mb.value = String(state.mediaBass ?? 0); if (mbV) mbV.textContent = fmtSigned(Number(state.mediaBass ?? 0));
     const mt = $('media-treble'); const mtV = $('media-treble-val'); if (mt) mt.value = String(state.mediaTreble ?? 0); if (mtV) mtV.textContent = fmtSigned(Number(state.mediaTreble ?? 0));
   };
-  const openAudioPanel = () => { syncAudioPanelUI(); if (typeof setSidebarPanel === 'function') setSidebarPanel('audio'); };
+  const placeAudioPanel = () => {
+    const body = document.querySelector('#sidebar-panel-audio .audio-panel-body');
+    const sideHost = document.querySelector('#sidebar-panel-audio .side-section');
+    const overlayHost = $('audio-overlay-body');
+    if (!body || !sideHost || !overlayHost) return;
+    const isMobile = window.innerWidth <= 1024;
+    if (isMobile) {
+      if (body.parentElement !== overlayHost) overlayHost.appendChild(body);
+    } else {
+      if (body.parentElement !== sideHost) sideHost.appendChild(body);
+      closeOverlay('audio-overlay');
+    }
+  };
+  const openAudioPanel = () => {
+    syncAudioPanelUI();
+    placeAudioPanel();
+    if (window.innerWidth <= 1024) {
+      openOverlay('audio-overlay');
+    } else {
+      if (typeof setSidebarPanel === 'function') setSidebarPanel('audio');
+    }
+  };
   $('btn-header-audio')?.addEventListener('click', openAudioPanel);
   $('open-audio-panel')?.addEventListener('click', () => { closeOverlay('settings-overlay'); openAudioPanel(); });
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 1024 && !$('audio-overlay')?.classList.contains('hidden')) {
+      placeAudioPanel();
+      if (typeof setSidebarPanel === 'function') setSidebarPanel('audio');
+    }
+  });
 
   $('mic-volume')?.addEventListener('input', (e) => {
     state.micVolume = Math.max(0, Math.min(150, Number(e.target.value || 0)));
