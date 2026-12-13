@@ -228,6 +228,8 @@ function bindUI() {
     } else {
       if (typeof setSidebarPanel === 'function') setSidebarPanel('audio');
     }
+    // Init/apply EQ playback viewer pada gesture klik (aman untuk resume AudioContext).
+    if (!isAdmin() && typeof applyViewerPlaybackEQ === 'function') applyViewerPlaybackEQ();
   };
   $('btn-header-audio')?.addEventListener('click', openAudioPanel);
   $('open-audio-panel')?.addEventListener('click', () => { closeOverlay('settings-overlay'); openAudioPanel(); });
