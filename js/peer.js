@@ -87,7 +87,7 @@ async function _ensureLocalStreamImpl() {
   if (wantCam) {
     try {
       if (!camStream || !camStream.getVideoTracks().some(t => t.readyState === 'live')) {
-        camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } }, audio: false });
         state.camDeviceStream = camStream;
       }
     } catch (e) { log('Kamera gagal: ' + (e?.name || e?.message || e)); camStream = null; }
@@ -972,7 +972,7 @@ function ensureMixCanvas() {
 async function ensureCamDeviceStream() {
   if (state.camDeviceStream && state.camDeviceStream.getVideoTracks().some(t => t.readyState === 'live')) return state.camDeviceStream;
   try { state.camDeviceStream?.getTracks().forEach(t => t.stop()); } catch {}
-  state.camDeviceStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  state.camDeviceStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } }, audio: false });
   state.camDeviceStream.getVideoTracks().forEach(t => { t.enabled = true; });
   return state.camDeviceStream;
 }
@@ -1074,12 +1074,35 @@ async function rebuildAdminMix() {
     ctx.fillText('MP3 / Audio', w / 2, h * 0.69);
   };
 
-  const draw = () => {
+  let _lastDrawAt = 0;
+  let _staticKey = '';
+  const draw = (now) => {
     if (buildId !== _mixBuildSeq) return;
-    ctx.fillStyle = '#090b10'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const minInterval = document.hidden ? 1000 : 33; // ~30fps saat aktif, 1fps saat background
+    if (now - _lastDrawAt < minInterval) {
+      state.mixLoop = requestAnimationFrame(draw);
+      return;
+    }
+
     const src = getMainVideoSource();
     const hasVideo = src && src.readyState >= 2 && (src.videoWidth || 0) > 0;
-    if (src && !hasVideo) { try { src.play().catch(() => {}); } catch {} }
+    if (src && !hasVideo && src.paused) { try { src.play().catch(() => {}); } catch {} }
+
+    // Untuk tampilan statis (tanpa video), hindari redraw setiap frame.
+    if (!hasVideo) {
+      const item = state.mainSource === 'playlist' ? (state.playlist[state.playlistIndex]?.name || 'Audio Playlist') : '';
+      const key = `${state.mainSource}|${item}|${canvas.width}x${canvas.height}`;
+      if (key === _staticKey && _lastDrawAt !== 0) {
+        state.mixLoop = requestAnimationFrame(draw);
+        return;
+      }
+      _staticKey = key;
+    } else {
+      _staticKey = '';
+    }
+
+    _lastDrawAt = now;
+    ctx.fillStyle = '#090b10'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (hasVideo) {
       try {
         const vw = src.videoWidth || canvas.width;
@@ -1234,11 +1257,9 @@ function makePlaylistDummyVideoTrack(labelText) {
   const canvas = document.createElement('canvas');
   canvas.width = 1280; canvas.height = 720;
   const ctx = canvas.getContext('2d');
-  let running = true;
   const logo = new Image();
   logo.src = 'assets/logo.svg';
-  const draw = () => {
-    if (!running) return;
+  const drawOnce = () => {
     const w = canvas.width, h = canvas.height;
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#121826');
@@ -1261,11 +1282,11 @@ function makePlaylistDummyVideoTrack(labelText) {
     ctx.fillText(t, w / 2, h * 0.62);
     ctx.fillStyle = 'rgba(220,227,236,0.65)'; ctx.font = '24px sans-serif';
     ctx.fillText('MP3 / Audio', w / 2, h * 0.69);
-    requestAnimationFrame(draw);
   };
-  draw();
-  const track = canvas.captureStream(10).getVideoTracks()[0];
-  if (track) track.__riacastStopDraw = () => { running = false; };
+  drawOnce();
+  // redraw once when logo loads (static cover; no RAF loop to save CPU/battery)
+  logo.onload = () => { try { drawOnce(); } catch {} };
+  const track = canvas.captureStream(1).getVideoTracks()[0];
   return track;
 }
 

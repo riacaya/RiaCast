@@ -139,7 +139,7 @@ async function detectConnType(viewer) {
 }
 
 function refreshViewerConnTypes() {
-  if (!isAdmin()) return;
+  if (!isAdmin() || document.hidden) return;
   for (const [peerId, v] of state.viewers) {
     detectConnType(v).then((type) => {
       if (type) v.connType = type;
@@ -496,6 +496,10 @@ function formatMediaTime(sec) {
 
 function syncPlaylistProgress() {
   const el = state.playlistEl;
+  if (!el && !state.playlistPlaying) {
+    // tetap sinkronkan tampilan kosong sekali-sekala, tapi hindari kerja DOM tak perlu
+    return;
+  }
   const cur = $('playlist-current');
   const dur = $('playlist-duration');
   const prog = $('playlist-progress');

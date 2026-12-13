@@ -59,6 +59,13 @@ function bindUI() {
   els.btnFullscreen?.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', syncFullscreenUI);
   document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      updateOnlineTime();
+      syncPlaylistProgress();
+      if (typeof refreshViewerConnTypes === 'function') refreshViewerConnTypes();
+    }
+  });
 
   els.btnPlay?.addEventListener('click', () => {
     const v = els.mainVideo; if (!v) return;
@@ -300,10 +307,10 @@ async function boot() {
   setModeUI();
   bindUI();
   state.intervals.push(setInterval(updateViewerStatusUI, 1000));
-  state.intervals.push(setInterval(refreshViewerConnTypes, 5000));
+  state.intervals.push(setInterval(refreshViewerConnTypes, 15000));
   state.intervals.push(setInterval(updateOnlineTime, 1000));
   state.intervals.push(setInterval(cleanupStaleViewers, 10000));
-  state.intervals.push(setInterval(syncPlaylistProgress, 1000));
+  state.intervals.push(setInterval(() => { if (!document.hidden) syncPlaylistProgress(); }, 1000));
   updateOnlineTime();
   syncPlayUI();
   syncVolumeUI();
