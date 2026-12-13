@@ -515,7 +515,7 @@ function syncPlaylistProgress() {
 }
 
 function setSidebarPanel(name, { openDrawer = true } = {}) {
-  const valid = ['viewers', 'device', 'playlist'];
+  const valid = ['viewers', 'device', 'playlist', 'audio'];
   const target = valid.includes(name) ? name : 'viewers';
   const side = $('side-card');
   const isMobile = window.innerWidth <= 1024;
@@ -526,7 +526,7 @@ function setSidebarPanel(name, { openDrawer = true } = {}) {
   qsa('[data-sidebar-panel]').forEach((el) => {
     el.classList.toggle('hidden', el.dataset.sidebarPanel !== target);
   });
-  const map = { viewers: 'btn-header-viewers', device: 'btn-header-device', playlist: 'btn-header-playlist' };
+  const map = { viewers: 'btn-header-viewers', device: 'btn-header-device', playlist: 'btn-header-playlist', audio: 'btn-header-audio' };
   Object.entries(map).forEach(([key, id]) => {
     $(id)?.classList.toggle('active', key === target);
   });
@@ -534,6 +534,7 @@ function setSidebarPanel(name, { openDrawer = true } = {}) {
     viewers: { title: 'Penonton', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0Zm-4 6c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>' },
     device: { title: 'Studio Input', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4Z"/></svg>' },
     playlist: { title: 'Playlist', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2zm12 0 4 3-4 3v-6z"/></svg>' },
+    audio: { title: 'Audio', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 10v4h4l5 5V5L7 10H3zm13.5 2A4.5 4.5 0 0 0 14 8.97v6.02A4.47 4.47 0 0 0 16.5 12z"/></svg>' },
   };
   const m = meta[target] || meta.viewers;
   const headIcon = $('sidebar-head-icon');
@@ -543,4 +544,15 @@ function setSidebarPanel(name, { openDrawer = true } = {}) {
   if (side && isMobile && openDrawer) side.classList.add('mobile-open');
   if (target === 'playlist') renderPlaylist();
   if (target === 'device' && typeof syncStudioUI === 'function') syncStudioUI();
+  if (target === 'audio') {
+    const sync = () => {
+      const fmtSigned = (v) => (v > 0 ? '+' : '') + v;
+      const mv = $('mic-volume'); const mvV = $('mic-volume-val'); if (mv) mv.value = String(state.micVolume ?? 100); if (mvV) mvV.textContent = `${state.micVolume ?? 100}%`;
+      const me = $('mic-echo'); const meV = $('mic-echo-val'); if (me) me.value = String(state.micEcho ?? 0); if (meV) meV.textContent = `${state.micEcho ?? 0}%`;
+      const mr = $('mic-reverb'); const mrV = $('mic-reverb-val'); if (mr) mr.value = String(state.micReverb ?? 0); if (mrV) mrV.textContent = `${state.micReverb ?? 0}%`;
+      const mb = $('media-bass'); const mbV = $('media-bass-val'); if (mb) mb.value = String(state.mediaBass ?? 0); if (mbV) mbV.textContent = fmtSigned(Number(state.mediaBass ?? 0));
+      const mt = $('media-treble'); const mtV = $('media-treble-val'); if (mt) mt.value = String(state.mediaTreble ?? 0); if (mtV) mtV.textContent = fmtSigned(Number(state.mediaTreble ?? 0));
+    };
+    sync();
+  }
 }

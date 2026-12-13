@@ -164,6 +164,22 @@
             </div>
           </div>
         </div>
+        <div id="sidebar-panel-audio" class="sidebar-panel hidden" data-sidebar-panel="audio">
+          <div class="side-section">
+            <div class="sidebar-panel-body">
+              <h3 class="side-title">Mic</h3>
+              <label class="field"><span>Volume Mic <small id="mic-volume-val" class="muted">100%</small></span><input id="mic-volume" type="range" min="0" max="150" value="100"></label>
+              <label class="field"><span>Echo <small id="mic-echo-val" class="muted">0%</small></span><input id="mic-echo" type="range" min="0" max="100" value="0"></label>
+              <label class="field"><span>Reverb <small id="mic-reverb-val" class="muted">0%</small></span><input id="mic-reverb" type="range" min="0" max="100" value="0"></label>
+              <p class="field-note">Echo/Reverb diproses pada audio mic yang dikirim ke siaran.</p>
+              <div class="menu-divider"></div>
+              <h3 class="side-title">Playlist &amp; Rekam Layar</h3>
+              <label class="field"><span>Bass <small id="media-bass-val" class="muted">0</small></span><input id="media-bass" type="range" min="-100" max="100" value="0"></label>
+              <label class="field"><span>Treble <small id="media-treble-val" class="muted">0</small></span><input id="media-treble" type="range" min="-100" max="100" value="0"></label>
+              <p class="field-note">Bass/Treble diterapkan pada audio playlist dan audio rekam layar.</p>
+            </div>
+          </div>
+        </div>
       </aside>
     </main>
     <footer class="app-footer">
@@ -263,30 +279,6 @@
     </div>
   </div>
 
-
-  <div id="audio-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="audio-title">
-    <div class="overlay-card">
-      <div class="overlay-head">
-        <h2 id="audio-title" class="overlay-title-icon"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 10v4h4l5 5V5L7 10H3zm13.5 2A4.5 4.5 0 0 0 14 8.97v6.02A4.47 4.47 0 0 0 16.5 12z"/></svg><span>Audio</span></h2>
-        <button type="button" class="overlay-close" data-close="audio-overlay" aria-label="Tutup">&times;</button>
-      </div>
-      <div class="overlay-body">
-        <div class="status-section">
-          <h3 class="side-title">Mic</h3>
-          <label class="field"><span>Volume Mic <small id="mic-volume-val" class="muted">100%</small></span><input id="mic-volume" type="range" min="0" max="150" value="100"></label>
-          <label class="field"><span>Echo <small id="mic-echo-val" class="muted">0%</small></span><input id="mic-echo" type="range" min="0" max="100" value="0"></label>
-          <label class="field"><span>Reverb <small id="mic-reverb-val" class="muted">0%</small></span><input id="mic-reverb" type="range" min="0" max="100" value="0"></label>
-          <p class="field-note">Echo/Reverb diproses pada audio mic yang dikirim ke siaran.</p>
-        </div>
-        <div class="status-section">
-          <h3 class="side-title">Playlist &amp; Rekam Layar</h3>
-          <label class="field"><span>Bass <small id="media-bass-val" class="muted">0</small></span><input id="media-bass" type="range" min="-100" max="100" value="0"></label>
-          <label class="field"><span>Treble <small id="media-treble-val" class="muted">0</small></span><input id="media-treble" type="range" min="-100" max="100" value="0"></label>
-          <p class="field-note">Bass/Treble diterapkan pada audio playlist dan audio rekam layar.</p>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <div id="about-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="about-title">
     <div class="overlay-card">
