@@ -1,5 +1,5 @@
 var ADMIN_PEER_ID = 'riacast-99';
-var ADMIN_PASSWORD_HASH = '5d85f33c7ae322a3e50a7113d8ac16dee6aaa8e4f680697c234d05c0003bfb10';
+var ADMIN_PASSWORD_HASH = 'b470d5cb985518c4a89005d7aa5bd1407394955c6a6ca27bcdf5066e3a5b859b';
 var ADMIN_FLAG_KEY = 'riacast-admin';
 var SETTINGS_KEY = 'riacast-settings';
 var VIEWER_ID_KEY = 'riacast-viewer-id';
