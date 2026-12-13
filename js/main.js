@@ -288,7 +288,7 @@ async function handleAdminLogin() {
       return;
     }
     log('Password admin benar. Beralih ke mode penyiar...');
-    localStorage.setItem(ADMIN_FLAG_KEY, '1');
+    sessionStorage.setItem(ADMIN_FLAG_KEY, '1');
     sessionStorage.removeItem(VIEWER_ID_KEY);
     destroyPeer();
     stopLocalStream();

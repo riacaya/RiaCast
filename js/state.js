@@ -5,6 +5,9 @@ var SETTINGS_KEY = 'riacast-settings';
 var VIEWER_ID_KEY = 'riacast-viewer-id';
 var THEME_KEY = 'riacast-theme';
 
+// Default selalu penonton. Mode penyiar hanya aktif setelah login admin di sesi ini.
+try { localStorage.removeItem(ADMIN_FLAG_KEY); } catch {}
+
 var $ = (id) => document.getElementById(id);
 var qs = (sel, root = document) => root.querySelector(sel);
 var qsa = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -73,7 +76,7 @@ var els = {
   toggleAdminPassword: $('toggle-admin-password'),
 };
 
-var _isAdminMode = localStorage.getItem(ADMIN_FLAG_KEY) === '1';
+var _isAdminMode = sessionStorage.getItem(ADMIN_FLAG_KEY) === '1';
 var state = {
   mode: _isAdminMode ? 'admin' : 'viewer',
   peer: null,
