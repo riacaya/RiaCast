@@ -34,7 +34,7 @@
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4Z"/></svg>
         </button>
         <button id="btn-header-playlist" class="icon-btn admin-only-header hidden" type="button" aria-label="Playlist" title="Playlist">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2zm12 0 4 3-4 3v-6z"/></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 6h11v2H3V6zm0 4h11v2H3v-2zm0 4h7v2H3v-2zm12.59-.88L17 11.71l2.29 2.29-1.41 1.41-2.29-2.29zM14 14.25V17h2.75l5.05-5.05-2.75-2.75L14 14.25z"/></svg>
         </button>
         <button id="btn-header-audio" class="icon-btn" type="button" aria-label="Audio" title="Audio">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6zm-1 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
@@ -166,17 +166,16 @@
         </div>
         <div id="sidebar-panel-audio" class="sidebar-panel hidden" data-sidebar-panel="audio">
           <div class="side-section">
-            <div class="sidebar-panel-body">
+            <div class="sidebar-panel-body audio-panel-body">
               <h3 class="side-title">Mic</h3>
-              <label class="field"><span>Volume Mic <small id="mic-volume-val" class="muted">100%</small></span><input id="mic-volume" type="range" min="0" max="150" value="100"></label>
-              <label class="field"><span>Echo <small id="mic-echo-val" class="muted">0%</small></span><input id="mic-echo" type="range" min="0" max="100" value="0"></label>
-              <label class="field"><span>Reverb <small id="mic-reverb-val" class="muted">0%</small></span><input id="mic-reverb" type="range" min="0" max="100" value="0"></label>
-              <p class="field-note">Echo/Reverb diproses pada audio mic yang dikirim ke siaran.</p>
-              <div class="menu-divider"></div>
-              <h3 class="side-title">Playlist &amp; Rekam Layar</h3>
-              <label class="field"><span>Bass <small id="media-bass-val" class="muted">0</small></span><input id="media-bass" type="range" min="-100" max="100" value="0"></label>
-              <label class="field"><span>Treble <small id="media-treble-val" class="muted">0</small></span><input id="media-treble" type="range" min="-100" max="100" value="0"></label>
-              <p class="field-note">Bass/Treble diterapkan pada audio playlist dan audio rekam layar.</p>
+              <label class="field audio-field"><span>Volume Mic <small id="mic-volume-val" class="muted">100%</small></span><input id="mic-volume" type="range" min="0" max="150" value="100"></label>
+              <label class="field audio-field"><span>Echo <small id="mic-echo-val" class="muted">0%</small></span><input id="mic-echo" type="range" min="0" max="100" value="0"></label>
+              <label class="field audio-field"><span>Reverb <small id="mic-reverb-val" class="muted">0%</small></span><input id="mic-reverb" type="range" min="0" max="100" value="0"></label>
+              <p class="field-note audio-note">Echo/Reverb diproses pada audio mic yang dikirim ke siaran.</p>
+              <h3 class="side-title audio-subtitle">Playlist &amp; Rekam Layar</h3>
+              <label class="field audio-field"><span>Bass <small id="media-bass-val" class="muted">0</small></span><input id="media-bass" type="range" min="-100" max="100" value="0"></label>
+              <label class="field audio-field"><span>Treble <small id="media-treble-val" class="muted">0</small></span><input id="media-treble" type="range" min="-100" max="100" value="0"></label>
+              <p class="field-note audio-note">Bass/Treble untuk audio playlist dan rekam layar.</p>
             </div>
           </div>
         </div>

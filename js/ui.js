@@ -533,7 +533,7 @@ function setSidebarPanel(name, { openDrawer = true } = {}) {
   const meta = {
     viewers: { title: 'Penonton', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0Zm-4 6c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>' },
     device: { title: 'Studio Input', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4Z"/></svg>' },
-    playlist: { title: 'Playlist', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2zm12 0 4 3-4 3v-6z"/></svg>' },
+    playlist: { title: 'Playlist', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 6h11v2H3V6zm0 4h11v2H3v-2zm0 4h7v2H3v-2zm12.59-.88L17 11.71l2.29 2.29-1.41 1.41-2.29-2.29zM14 14.25V17h2.75l5.05-5.05-2.75-2.75L14 14.25z"/></svg>' },
     audio: { title: 'Audio', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 10v4h4l5 5V5L7 10H3zm13.5 2A4.5 4.5 0 0 0 14 8.97v6.02A4.47 4.47 0 0 0 16.5 12z"/></svg>' },
   };
   const m = meta[target] || meta.viewers;
