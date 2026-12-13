@@ -999,6 +999,35 @@ function syncFullscreenUI() {
 
 // ---------------- ADMIN MIX ----------------
 var _mixBuildSeq = 0;
+
+var viewerEq = { ac: null, src: null, bass: null, treble: null, ready: false };
+function ensureViewerPlaybackEQ() {
+  if (isAdmin()) return null;
+  const v = els.mainVideo;
+  if (!v) return null;
+  if (viewerEq.ready) return viewerEq;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  try {
+    const ac = new AC();
+    const src = ac.createMediaElementSource(v);
+    const bass = ac.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 220; bass.gain.value = Math.max(-12, Math.min(12, (Number(state.mediaBass ?? 0) / 100) * 12));
+    const treble = ac.createBiquadFilter(); treble.type = 'highshelf'; treble.frequency.value = 3200; treble.gain.value = Math.max(-12, Math.min(12, (Number(state.mediaTreble ?? 0) / 100) * 12));
+    src.connect(bass); bass.connect(treble); treble.connect(ac.destination);
+    viewerEq = { ac, src, bass, treble, ready: true };
+    return viewerEq;
+  } catch (e) { console.warn('viewer EQ init failed', e); return null; }
+}
+function applyViewerPlaybackEQ() {
+  if (isAdmin()) return;
+  const eq = ensureViewerPlaybackEQ();
+  if (!eq) return;
+  try { if (eq.ac && eq.ac.state === 'suspended') eq.ac.resume().catch(() => {}); } catch {}
+  const bass = Math.max(-12, Math.min(12, (Number(state.mediaBass ?? 0) / 100) * 12));
+  const treble = Math.max(-12, Math.min(12, (Number(state.mediaTreble ?? 0) / 100) * 12));
+  try { eq.bass.gain.value = bass; } catch {}
+  try { eq.treble.gain.value = treble; } catch {}
+}
 function ensureMixCanvas() {
   if (state.mixCanvas) return state.mixCanvas;
   const c = document.createElement('canvas');

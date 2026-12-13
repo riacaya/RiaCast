@@ -86,7 +86,10 @@ function bindUI() {
     if (!v.muted && v.paused) v.play().catch(() => {});
     syncVolumeUI();
   });
-  els.mainVideo?.addEventListener('play', syncPlayUI);
+  els.mainVideo?.addEventListener('play', () => {
+    syncPlayUI();
+    if (typeof viewerEq !== 'undefined' && viewerEq?.ready && viewerEq.ac?.state === 'suspended') viewerEq.ac.resume().catch(() => {});
+  });
   els.mainVideo?.addEventListener('pause', syncPlayUI);
   els.mainVideo?.addEventListener('volumechange', syncVolumeUI);
 
@@ -255,6 +258,7 @@ function bindUI() {
     const treble = Math.max(-12, Math.min(12, (Number(state.mediaTreble ?? 0) / 100) * 12));
     if (state.mixMediaBassFilter) try { state.mixMediaBassFilter.gain.value = bass; } catch {}
     if (state.mixMediaTrebleFilter) try { state.mixMediaTrebleFilter.gain.value = treble; } catch {}
+    if (typeof applyViewerPlaybackEQ === 'function') applyViewerPlaybackEQ();
   };
   $('media-bass')?.addEventListener('input', (e) => {
     state.mediaBass = Math.max(-100, Math.min(100, Number(e.target.value || 0)));
