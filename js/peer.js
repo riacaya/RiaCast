@@ -12,6 +12,17 @@ async function sha256Hex(text) {
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+function createReverbImpulse(ac, seconds = 1.1, decay = 2.2) {
+  const rate = ac.sampleRate;
+  const len = Math.max(1, Math.floor(rate * seconds));
+  const impulse = ac.createBuffer(2, len, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = impulse.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+  }
+  return impulse;
+}
+
 function createFallbackStream() {
   const stream = new MediaStream();
   try {
@@ -1043,6 +1054,7 @@ function stopAdminMix() {
   state.mixVideoTrack = null;
   try { state.mixAudioCtx?.close?.(); } catch {}
   state.mixAudioCtx = null; state.mixAudioDest = null; state.mixMicSource = null; state.mixMainAudioSource = null; state.mixPlaylistGain = null;
+  state.mixMicGain = null; state.mixMicEchoGain = null; state.mixMicReverbGain = null; state.mixMediaBassFilter = null; state.mixMediaTrebleFilter = null;
 }
 
 function hasActiveMainSource() {
@@ -1165,28 +1177,87 @@ async function rebuildAdminMix() {
   let localAc = null;
   let localDest = null;
   let localPlaylistGain = null;
+  let localMicGain = null;
+  let localMicEchoGain = null;
+  let localMicReverbGain = null;
+  let localMediaBassFilter = null;
+  let localMediaTrebleFilter = null;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) {
       localAc = new AC();
       localDest = localAc.createMediaStreamDestination();
 
+      const micVol = Math.max(0, Math.min(2, Number(state.micVolume ?? 100) / 100));
+      const micEcho = Math.max(0, Math.min(1, Number(state.micEcho ?? 0) / 100));
+      const micReverb = Math.max(0, Math.min(1, Number(state.micReverb ?? 0) / 100));
+      const mediaBass = Math.max(-12, Math.min(12, (Number(state.mediaBass ?? 0) / 100) * 12));
+      const mediaTreble = Math.max(-12, Math.min(12, (Number(state.mediaTreble ?? 0) / 100) * 12));
+
       if (wantMic && state.micDeviceStream) {
         const ats = state.micDeviceStream.getAudioTracks().filter(t => t.readyState === 'live');
         if (ats.length) {
           const ms = localAc.createMediaStreamSource(new MediaStream([ats[0]]));
-          ms.connect(localDest);
+          const micGain = localAc.createGain();
+          micGain.gain.value = micVol;
+
+          // Dry
+          const dry = localAc.createGain();
+          dry.gain.value = 1;
+          micGain.connect(dry);
+          dry.connect(localDest);
+
+          // Echo (delay + feedback)
+          const delay = localAc.createDelay(1.0);
+          delay.delayTime.value = 0.28;
+          const fb = localAc.createGain();
+          fb.gain.value = 0.32;
+          const echoGain = localAc.createGain();
+          echoGain.gain.value = micEcho * 0.6;
+          micGain.connect(delay);
+          delay.connect(fb); fb.connect(delay);
+          delay.connect(echoGain); echoGain.connect(localDest);
+
+          // Reverb (convolver)
+          const convolver = localAc.createConvolver();
+          convolver.buffer = createReverbImpulse(localAc, 1.1, 2.2);
+          const revGain = localAc.createGain();
+          revGain.gain.value = micReverb * 0.5;
+          micGain.connect(convolver);
+          convolver.connect(revGain); revGain.connect(localDest);
+
+          localMicGain = micGain;
+          localMicEchoGain = echoGain;
+          localMicReverbGain = revGain;
+          state.mixMicSource = ms;
         }
       }
+
+      const makeMediaChain = (srcNode) => {
+        const bassFilter = localAc.createBiquadFilter();
+        bassFilter.type = 'lowshelf';
+        bassFilter.frequency.value = 220;
+        bassFilter.gain.value = mediaBass;
+        const trebleFilter = localAc.createBiquadFilter();
+        trebleFilter.type = 'highshelf';
+        trebleFilter.frequency.value = 3200;
+        trebleFilter.gain.value = mediaTreble;
+        srcNode.connect(bassFilter);
+        bassFilter.connect(trebleFilter);
+        localMediaBassFilter = bassFilter;
+        localMediaTrebleFilter = trebleFilter;
+        return trebleFilter;
+      };
 
       localPlaylistGain = null;
       if (state.mainSource === 'playlist' && state.playlistPlaying && state.playlistStream) {
         const ats = state.playlistStream.getAudioTracks().filter(t => t.readyState === 'live');
         if (ats.length) {
           const src = localAc.createMediaStreamSource(new MediaStream([ats[0]]));
+          const outNode = makeMediaChain(src);
           const gain = localAc.createGain();
           gain.gain.value = Math.max(0, Math.min(1, Number(state.playlistVolume ?? 1)));
-          src.connect(gain);
+          outNode.connect(gain);
           gain.connect(localDest);
           localPlaylistGain = gain;
         }
@@ -1196,7 +1267,8 @@ async function rebuildAdminMix() {
         const ats = state.screenCaptureStream.getAudioTracks().filter(t => t.readyState === 'live');
         if (ats.length) {
           const src = localAc.createMediaStreamSource(new MediaStream([ats[0]]));
-          src.connect(localDest);
+          const outNode = makeMediaChain(src);
+          outNode.connect(localDest);
         }
       }
 
@@ -1217,6 +1289,11 @@ async function rebuildAdminMix() {
   state.mixAudioCtx = localAc;
   state.mixAudioDest = localDest;
   state.mixPlaylistGain = localPlaylistGain;
+  state.mixMicGain = localMicGain;
+  state.mixMicEchoGain = localMicEchoGain;
+  state.mixMicReverbGain = localMicReverbGain;
+  state.mixMediaBassFilter = localMediaBassFilter;
+  state.mixMediaTrebleFilter = localMediaTrebleFilter;
 
   state.mixOutputStream = out;
   state.localStream = out;

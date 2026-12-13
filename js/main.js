@@ -41,7 +41,7 @@ function bindUI() {
     if (list && section && list.parentElement !== section) section.appendChild(list);
   };
 
-  ['settings-overlay', 'admin-overlay', 'status-overlay', 'about-overlay', 'chat-overlay', 'viewers-overlay'].forEach((id) => {
+  ['settings-overlay', 'admin-overlay', 'status-overlay', 'about-overlay', 'chat-overlay', 'viewers-overlay', 'audio-overlay'].forEach((id) => {
     const ov = $(id);
     ov?.addEventListener('click', (e) => { if (e.target === ov) { if (id === 'viewers-overlay') moveViewerListBack(); ov.classList.add('hidden'); } });
   });
@@ -54,6 +54,7 @@ function bindUI() {
       closeOverlay('about-overlay');
       closeOverlay('chat-overlay');
       closeOverlay('viewers-overlay');
+      closeOverlay('audio-overlay');
     }
   });
   els.btnFullscreen?.addEventListener('click', toggleFullscreen);
@@ -195,6 +196,50 @@ function bindUI() {
       log('Gagal menyalin log: ' + (e?.message || e));
     }
   });
+  const fmtSigned = (v) => (v > 0 ? '+' : '') + v;
+  const syncAudioPanelUI = () => {
+    const mv = $('mic-volume'); const mvV = $('mic-volume-val'); if (mv) mv.value = String(state.micVolume ?? 100); if (mvV) mvV.textContent = `${state.micVolume ?? 100}%`;
+    const me = $('mic-echo'); const meV = $('mic-echo-val'); if (me) me.value = String(state.micEcho ?? 0); if (meV) meV.textContent = `${state.micEcho ?? 0}%`;
+    const mr = $('mic-reverb'); const mrV = $('mic-reverb-val'); if (mr) mr.value = String(state.micReverb ?? 0); if (mrV) mrV.textContent = `${state.micReverb ?? 0}%`;
+    const mb = $('media-bass'); const mbV = $('media-bass-val'); if (mb) mb.value = String(state.mediaBass ?? 0); if (mbV) mbV.textContent = fmtSigned(Number(state.mediaBass ?? 0));
+    const mt = $('media-treble'); const mtV = $('media-treble-val'); if (mt) mt.value = String(state.mediaTreble ?? 0); if (mtV) mtV.textContent = fmtSigned(Number(state.mediaTreble ?? 0));
+  };
+  const openAudioPanel = () => { syncAudioPanelUI(); openOverlay('audio-overlay'); };
+  $('btn-header-audio')?.addEventListener('click', openAudioPanel);
+  $('open-audio-panel')?.addEventListener('click', () => { closeOverlay('settings-overlay'); openAudioPanel(); });
+
+  $('mic-volume')?.addEventListener('input', (e) => {
+    state.micVolume = Math.max(0, Math.min(150, Number(e.target.value || 0)));
+    const v = $('mic-volume-val'); if (v) v.textContent = `${state.micVolume}%`;
+    if (state.mixMicGain) try { state.mixMicGain.gain.value = state.micVolume / 100; } catch {}
+  });
+  $('mic-echo')?.addEventListener('input', (e) => {
+    state.micEcho = Math.max(0, Math.min(100, Number(e.target.value || 0)));
+    const v = $('mic-echo-val'); if (v) v.textContent = `${state.micEcho}%`;
+    if (state.mixMicEchoGain) try { state.mixMicEchoGain.gain.value = (state.micEcho / 100) * 0.6; } catch {}
+  });
+  $('mic-reverb')?.addEventListener('input', (e) => {
+    state.micReverb = Math.max(0, Math.min(100, Number(e.target.value || 0)));
+    const v = $('mic-reverb-val'); if (v) v.textContent = `${state.micReverb}%`;
+    if (state.mixMicReverbGain) try { state.mixMicReverbGain.gain.value = (state.micReverb / 100) * 0.5; } catch {}
+  });
+  const applyMediaEq = () => {
+    const bass = Math.max(-12, Math.min(12, (Number(state.mediaBass ?? 0) / 100) * 12));
+    const treble = Math.max(-12, Math.min(12, (Number(state.mediaTreble ?? 0) / 100) * 12));
+    if (state.mixMediaBassFilter) try { state.mixMediaBassFilter.gain.value = bass; } catch {}
+    if (state.mixMediaTrebleFilter) try { state.mixMediaTrebleFilter.gain.value = treble; } catch {}
+  };
+  $('media-bass')?.addEventListener('input', (e) => {
+    state.mediaBass = Math.max(-100, Math.min(100, Number(e.target.value || 0)));
+    const v = $('media-bass-val'); if (v) v.textContent = fmtSigned(state.mediaBass);
+    applyMediaEq();
+  });
+  $('media-treble')?.addEventListener('input', (e) => {
+    state.mediaTreble = Math.max(-100, Math.min(100, Number(e.target.value || 0)));
+    const v = $('media-treble-val'); if (v) v.textContent = fmtSigned(state.mediaTreble);
+    applyMediaEq();
+  });
+
   $('open-about-panel')?.addEventListener('click', () => openOverlay('about-overlay'));
   $('open-chat-panel')?.addEventListener('click', () => {
     closeOverlay('settings-overlay');
