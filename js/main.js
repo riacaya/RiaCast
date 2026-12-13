@@ -306,11 +306,14 @@ async function boot() {
   applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
   setModeUI();
   bindUI();
-  state.intervals.push(setInterval(updateViewerStatusUI, 1000));
-  state.intervals.push(setInterval(refreshViewerConnTypes, 15000));
   state.intervals.push(setInterval(updateOnlineTime, 1000));
-  state.intervals.push(setInterval(cleanupStaleViewers, 10000));
-  state.intervals.push(setInterval(() => { if (!document.hidden) syncPlaylistProgress(); }, 1000));
+  // Interval khusus admin: tidak perlu jalan di mode penonton.
+  if (isAdmin()) {
+    state.intervals.push(setInterval(updateViewerStatusUI, 1000));
+    state.intervals.push(setInterval(refreshViewerConnTypes, 15000));
+    state.intervals.push(setInterval(cleanupStaleViewers, 10000));
+    state.intervals.push(setInterval(() => { if (!document.hidden) syncPlaylistProgress(); }, 1000));
+  }
   updateOnlineTime();
   syncPlayUI();
   syncVolumeUI();
@@ -337,7 +340,10 @@ async function boot() {
   }
 
   bootPeer();
-  ensureLocalStream().catch((e) => log('Media init error: ' + (e?.message || e)));
+  // Penonton hanya menerima siaran: jangan inisialisasi kamera/mic/stream lokal saat boot.
+  if (isAdmin()) {
+    ensureLocalStream().catch((e) => log('Media init error: ' + (e?.message || e)));
+  }
   syncSidebarHeight();
   setTimeout(syncSidebarHeight, 150);
   setTimeout(syncSidebarHeight, 600);

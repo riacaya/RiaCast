@@ -23,7 +23,8 @@ function createFallbackStream() {
     ctx.fillText('RiaCast', 320, 170);
     ctx.fillStyle = '#9aa5b5'; ctx.font = '20px sans-serif';
     ctx.fillText(isAdmin() ? 'Penyiar' : 'Penonton', 320, 210);
-    const vTrack = canvas.captureStream(5).getVideoTracks()[0];
+    // 1fps cukup untuk fallback statis (hemat CPU/baterai)
+    const vTrack = canvas.captureStream(1).getVideoTracks()[0];
     if (vTrack) stream.addTrack(vTrack);
   } catch {}
   try {
@@ -54,6 +55,9 @@ async function _ensureLocalStreamImpl() {
   if (isAdmin()) {
     const wantCam = !!state.camEnabled;
     const wantMic = !!state.micEnabled;
+    // Lepas device saat off agar tidak memproses diam-diam.
+    if (!wantCam && state.camDeviceStream) { try { state.camDeviceStream.getTracks().forEach(t => t.stop()); } catch {} state.camDeviceStream = null; }
+    if (!wantMic && state.micDeviceStream) { try { state.micDeviceStream.getTracks().forEach(t => t.stop()); } catch {} state.micDeviceStream = null; }
     try { if (wantCam) await ensureCamDeviceStream(); } catch (e) { log('Kamera gagal: ' + (e?.name || e?.message || e)); }
     try { if (wantMic) await ensureMicDeviceStream(); } catch (e) { log('Mic gagal: ' + (e?.name || e?.message || e)); }
 
@@ -78,9 +82,23 @@ async function _ensureLocalStreamImpl() {
     return state.localStream;
   }
 
-  // Viewer: kirim cam/mic sendiri
+  // Viewer: kirim cam/mic sendiri (default off; hanya saat diaktifkan)
   const wantCam = !!state.camEnabled;
   const wantMic = !!state.micEnabled;
+  // Lepas device saat off agar tidak memproses diam-diam.
+  if (!wantCam && state.camDeviceStream) { try { state.camDeviceStream.getTracks().forEach(t => t.stop()); } catch {} state.camDeviceStream = null; }
+  if (!wantMic && state.micDeviceStream) { try { state.micDeviceStream.getTracks().forEach(t => t.stop()); } catch {} state.micDeviceStream = null; }
+  // Jika cam/mic off, pakai stream lokal yang sudah ada bila masih hidup (tanpa buat canvas/audio baru).
+  if (!wantCam && !wantMic) {
+    const cur = state.localStream;
+    if (cur && cur.getTracks().some(t => t.readyState === 'live')) {
+      setInfo('media', 'Kamera mati');
+      els.localVideo.srcObject = cur;
+      els.localPip.classList.toggle('hidden', true);
+      await replaceLocalTracks(cur);
+      return cur;
+    }
+  }
   let camStream = state.camDeviceStream;
   let micStream = state.micDeviceStream;
 
@@ -635,9 +653,21 @@ function startAdminDetection() {
   const attempt = async () => {
     if (state.destroyed || isAdmin()) return;
     if (!state.peerOpen) { state.detectTimer = setTimeout(attempt, 1500); return; }
-    if (state.adminConn && state.adminConn.open) { state.detectTimer = setTimeout(attempt, 5000); return; }
+    // Sudah tersambung penuh (data + media): hentikan polling.
+    if (state.adminConn && state.adminConn.open && state.adminCall && state.adminCallConnected && state.adminCall.open) {
+      state.detectTimer = null;
+      return;
+    }
+    if (state.adminConn && state.adminConn.open) {
+      // Data channel ada tapi call belum siap: minta call seperlunya, lebih jarang.
+      if (!state.adminCall) {
+        send(state.adminConn, { type: 'request-call', name: getDisplayName(), viewerId: state.viewerId });
+      }
+      state.detectTimer = setTimeout(attempt, 8000);
+      return;
+    }
     tryDetectAdmin();
-    state.detectTimer = setTimeout(attempt, 4000);
+    state.detectTimer = setTimeout(attempt, 5000);
   };
   attempt();
 }
@@ -687,6 +717,7 @@ function bindAdminConn(conn) {
       setOverlay('Mencari admin', 'Mendeteksi penyiar riacast-99...', true);
     }
     log('Koneksi data admin tertutup.');
+    if (!state.destroyed && !isAdmin()) startAdminDetection();
   });
   conn.on('error', (err) => {
     console.warn('admin conn error', err);
@@ -784,6 +815,8 @@ function bindViewerCall(call) {
     if (state.adminCall !== call) return;
     directFailCount = 0;
     state.adminCallConnected = true;
+    // Sudah tersambung penuh: hentikan timer pencarian.
+    clearTimeout(state.detectTimer); state.detectTimer = null;
     Promise.resolve(setMainToStream(remoteStream, false)).then((mutedFallback) => {
       if (state.adminCall !== call) return;
       setOverlay('', '', false);
@@ -791,9 +824,9 @@ function bindViewerCall(call) {
     });
     if (els.stageTitle) els.stageTitle.textContent = 'Siaran langsung';
     log(`Stream admin diterima: video=${remoteStream.getVideoTracks().length} audio=${remoteStream.getAudioTracks().length}`);
+    // Cek tipe koneksi sekali saja (tanpa polling berulang) untuk info log.
     if (typeof detectConnType === 'function') {
-      const logRoute = async (n = 0) => { const type = await detectConnType({ call }).catch(() => null); if (type) log(`Koneksi admin tersambung via ${type}`); else if (n < 3) setTimeout(() => logRoute(n + 1), 1500); };
-      logRoute();
+      setTimeout(() => { detectConnType({ call }).then((type) => { if (type) log(`Koneksi admin tersambung via ${type}`); }).catch(() => {}); }, 1500);
     }
     updateCounts();
   });
@@ -809,13 +842,7 @@ function bindViewerCall(call) {
     log('Call admin tertutup.');
     updateCounts();
     if (!wasConnected && escalateToTurn('viewer-call-close')) return;
-    if (state.adminConn && state.adminConn.open) {
-      setTimeout(() => {
-        if (state.adminConn && state.adminConn.open && !state.adminCall) {
-          send(state.adminConn, { type: 'request-call', name: getDisplayName(), viewerId: state.viewerId });
-        }
-      }, 1200);
-    }
+    if (!state.destroyed && !isAdmin()) startAdminDetection();
   });
   call.on('error', (err) => {
     log('Call error: ' + (err?.type || err?.message || err));

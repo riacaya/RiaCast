@@ -73,8 +73,9 @@ var els = {
   toggleAdminPassword: $('toggle-admin-password'),
 };
 
+var _isAdminMode = localStorage.getItem(ADMIN_FLAG_KEY) === '1';
 var state = {
-  mode: localStorage.getItem(ADMIN_FLAG_KEY) === '1' ? 'admin' : 'viewer',
+  mode: _isAdminMode ? 'admin' : 'viewer',
   peer: null,
   peerOpen: false,
   localStream: null,
@@ -94,8 +95,9 @@ var state = {
   screenPaused: false,
   chatMessages: [],
   viewerPresence: [],
-  camEnabled: true,
-  micEnabled: true,
+  // Viewer default: off (hanya terima siaran). Admin default: on.
+  camEnabled: _isAdminMode,
+  micEnabled: _isAdminMode,
   destroyed: false,
   intervals: [],
   localStreamPromise: null,

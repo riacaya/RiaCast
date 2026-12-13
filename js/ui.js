@@ -48,7 +48,8 @@ function setModeUI() {
   setInfo('targetId', admin ? 'Menunggu penonton' : ADMIN_PEER_ID);
   els.btnAdmin?.classList.toggle('active-admin', admin);
   els.localLabel.textContent = 'Kamu';
-  els.localPip.classList.toggle('hidden', admin);
+  // Sembunyikan PiP lokal saat tidak ada cam/mic aktif (khususnya penonton receive-only).
+  els.localPip.classList.toggle('hidden', admin || (!state.camEnabled && !state.micEnabled));
   els.viewerPanel.classList.toggle('hidden', !admin);
   if (els.stageTitle) els.stageTitle.textContent = admin ? 'Mode penyiar' : 'Menunggu siaran';
   if (admin) {
