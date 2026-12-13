@@ -75,6 +75,7 @@ function bindUI() {
     const val = Math.max(0, Math.min(100, Number(e.target.value || 0)));
     v.volume = val / 100;
     v.muted = val === 0;
+    if (!v.muted && v.paused) v.play().catch(() => {});
     syncVolumeUI();
   });
   els.mainVideo?.addEventListener('play', syncPlayUI);
@@ -157,6 +158,9 @@ function bindUI() {
   $('playlist-volume')?.addEventListener('input', (e) => {
     const v = Math.max(0, Math.min(100, Number(e.target.value || 0))) / 100;
     state.playlistVolume = v;
+    if (state.playlistEl) {
+      try { state.playlistEl.volume = v; } catch {}
+    }
     if (state.mixPlaylistGain && state.mixAudioCtx) {
       try { state.mixPlaylistGain.gain.value = v; } catch {}
     }

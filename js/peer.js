@@ -1367,6 +1367,7 @@ async function playPlaylistIndex(idx) {
   el.playsInline = true;
   if (/^https?:/i.test(item.url)) el.crossOrigin = 'anonymous';
   el.controls = false;
+  el.volume = Math.max(0, Math.min(1, Number(state.playlistVolume ?? 1)));
   state.playlistEl = el;
   const syncPl = () => { if (typeof syncPlaylistProgress === 'function') syncPlaylistProgress(); };
   el.ontimeupdate = syncPl;
